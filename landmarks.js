@@ -180,4 +180,60 @@ function LM(THREE,mergeGeometries){
   box(L,700*S,500*S,700*S,1500*S,250*S,300*S,rk,0.4);
   N.push([0,1120*S,0]);return finish(L,N);};
 
+ // ---- Generic city landmark (seeded, region-styled) ----
+ function grng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+ const ME=new Set(['SA','QA','BH','KW','OM','YE','IQ','IR','SY','LB','IL','PS','TR','LY','TN','DZ','MA','SD','MR','AF','PK','TM','UZ','KZ','KG','TJ','AZ','BD','SO','DJ','ER','TD','NE','ML','EH','XK']);
+ const EA=new Set(['CN','JP','KR','KP','TW','HK','MO','MN','VN','TH','KH','LA','MM','MY','SG','ID','PH','NP','BT','LK','TL','BN','MV']);
+ const EU=new Set(['AL','AD','AT','BY','BE','BA','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','MD','MC','ME','NL','MK','NO','PL','PT','RO','RU','SM','RS','SK','SI','ES','SE','CH','UA','GB','VA','GE','AM']);
+ lib.generic=(seed=1,cc='')=>{const R=grng(seed*7919+17);const L=[],N=[];
+  let style; if(ME.has(cc))style=R()<0.5?'minaret':'dome';
+  else if(EA.has(cc))style='pagoda';
+  else if(EU.has(cc))style=R()<0.5?'spire':'clock';
+  else style=R()<0.5?'twintowers':'obelisk';
+  const hgt=(80+R()*90);
+  const base=['#d9c9a3','#e0d0a8','#c9b890','#e8e0cc'][(R()*4)|0];
+  const acc=['#1f8a8a','#d4af37','#7d8c50','#a84430'][(R()*4)|0];
+  box(L,60,6,60,0,3,0,base);
+  if(style==='minaret'){
+   cyl(L,6,9,hgt,0,6+hgt/2,0,base,8);cyl(L,10,10,4,0,hgt*0.62+6,0,acc,8);
+   cyl(L,4,6,hgt*0.22,0,6+hgt*0.88,0,base,8);
+   sph(L,7,0,6+hgt*1.06,0,acc,1,1.15,1);cyl(L,.7,1.2,10,0,6+hgt*1.06+12,0,acc,6);
+   box(L,26,16,26,0,14,0,base);
+   N.push([0,6+hgt*1.06,0]);
+  }else if(style==='dome'){
+   box(L,44,26,44,0,19,0,base);cyl(L,16,16,12,0,38,0,base,14);
+   sph(L,17,0,52,0,acc,1,1.05,1);cyl(L,.8,1.4,10,0,74,0,acc,6);
+   [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(p=>{cyl(L,2.5,3.5,34,p[0]*24,23,p[1]*24,base,8);sph(L,3.8,p[0]*24,42,p[1]*24,acc,1,1.2,1);});
+   N.push([0,52,0]);
+  }else if(style==='pagoda'){
+   let y=6,w=40;
+   for(let i=0;i<5;i++){const th=hgt/5;
+    box(L,w,th*0.72,w,0,y+th*0.36,0,i%2?base:'#c8b090');
+    box(L,w+12,3.5,w+12,0,y+th*0.78,0,acc);y+=th;w*=0.82;}
+   cyl(L,.8,1.4,12,0,y+8,0,acc,6);
+   N.push([0,y+8,0]);
+  }else if(style==='spire'){
+   box(L,26,hgt*0.8,26,0,6+hgt*0.4,0,base);
+   box(L,30,8,30,0,6+hgt*0.8,0,base);
+   cone(L,15,hgt*0.35,0,6+hgt*0.8+hgt*0.175,0,acc,4);cyl(L,.7,1.2,10,0,6+hgt*1.02,0,acc,6);
+   N.push([0,6+hgt,0]);
+  }else if(style==='clock'){
+   box(L,22,hgt*0.85,22,0,6+hgt*0.425,0,base);
+   const f=[[0,0,11.5],[0,0,-11.5],[11.5,0,0],[-11.5,0,0]];
+   f.forEach((p,i)=>{const g=new THREE.CylinderGeometry(7,7,1.6,18);g.rotateX(Math.PI/2);if(i>1)g.rotateY(Math.PI/2);
+    g.translate(p[0],6+hgt*0.78,p[2]);L.push(paint(g,'#f5efdc'));});
+   box(L,26,8,26,0,6+hgt*0.9,0,acc);cone(L,14,16,0,6+hgt*0.98,0,acc,4);
+   N.push([0,6+hgt*0.78,0]);
+  }else if(style==='twintowers'){
+   const h2=hgt*0.85;
+   [-14,14].forEach(x=>{box(L,20,hgt,20,x,6+hgt/2,0,base);box(L,22,4,22,x,6+hgt,0,acc);});
+   box(L,20,6,14,0,6+h2*0.8,0,acc);
+   N.push([-14,6+hgt,0],[14,6+hgt,0]);
+  }else{ // obelisk
+   box(L,26,10,26,0,11,0,base);
+   const g=new THREE.CylinderGeometry(3,9,hgt,4);g.rotateY(Math.PI/4);g.translate(0,16+hgt/2,0);L.push(paint(g,base));
+   cone(L,3.4,6,0,16+hgt+3,0,acc,4);
+   N.push([0,16+hgt,0]);
+  }
+  return finish(L,N);};
  return lib;}
