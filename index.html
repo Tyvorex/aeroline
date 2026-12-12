@@ -43,6 +43,8 @@
 
 <div id="globeWrap" class="hidden">
  <div id="globeTitle">🌍 PLANET — pick a city<small>اسحب الكرة ودوّرها، واضغط على مدينة تطيرلها</small></div>
+ <input id="globeSearch" type="search" placeholder="Search 247 cities… / ابحث عن مدينة" autocomplete="off">
+ <div id="globeResults"></div>
  <div id="globeLabels"></div>
  <button id="closeGlobe">✈ Back to flying</button>
 </div>
@@ -50,7 +52,7 @@
 <div id="menu" class="hidden">
  <div class="brand">AEROLINE<small>WORLD FLIGHT</small></div>
  <div class="mrow"><button id="playBtn">✈ Fly</button><button id="globeFromMenu">🌍 Planet</button><button id="qualBtn">Quality: High</button></div>
- <h3>CITIES</h3>
+ <h3>CITIES — one per country</h3><input id="menuSearch" type="search" placeholder="Search city or country…" autocomplete="off">
  <div id="cityGrid"></div>
  <p class="foot">Real local time & live weather in every city · handcrafted landmarks</p>
 </div>
