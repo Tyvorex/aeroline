@@ -5,6 +5,9 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BUILD='r1-first-light';
 const $=id=>document.getElementById(id);
+const flagOf=cc=>cc&&cc.length===2?String.fromCodePoint(...[...cc.toUpperCase()].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)):'\u{1F3F3}\uFE0F';
+const countryOf=c=>c.country||COUNTRIES[c.cc]||c.cc;
+const flagWrap=c=>c.flag||flagOf(c.cc);
 const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
@@ -110,7 +113,7 @@ function buildCity(city){
   wm.position.y=0.4;g.add(wm);}
  const blocks=Wr.buildCity(city,S.heightAt);if(blocks)g.add(blocks);
  const rw=Wr.buildRunways(city,S.pads);g.add(rw);
- const lmKey=city.landmark,lm=LMbuild[lmKey]?LMbuild[lmKey](LANDMARK_SCALE[lmKey]||1):null;
+ const lmKey=city.landmark;let lm=null;if(lmKey==='generic')lm=LMbuild.generic(city.seed,city.cc);else if(LMbuild[lmKey])lm=LMbuild[lmKey](LANDMARK_SCALE[lmKey]||1);
  if(lm){lm.position.y=S.heightAt(0,0);g.add(lm);}
  S.cityGroup=g;scene.add(g);
  S.nightMeshes=[];g.traverse(o=>{if(o.userData&&o.userData.nightLights)S.nightMeshes.push(o.userData.nightLights);});
@@ -141,8 +144,8 @@ async function travelTo(cityId,runwayIdx=0){
 const WICON={clear:'☀️',partly:'⛅',cloudy:'☁️',fog:'🌫️',drizzle:'🌦️',rain:'🌧️',snow:'❄️',storm:'⛈️'};
 function updateLocPanel(){
  const c=S.city;
- $('locCity').textContent=`${c.flag} ${c.name}, ${c.country}`;
- $('locLm').textContent='📍 '+c.landmarkName;
+ $('locCity').textContent=`${flagWrap(c)} ${c.name}, ${countryOf(c)}`;
+ $('locLm').textContent='📍 '+(c.landmarkName||'City Center');
  updateWeatherPanel();
 }
 function updateWeatherPanel(){
@@ -253,15 +256,18 @@ function buildGlobe(){
  globe.scene.add(new THREE.HemisphereLight(0xffffff,0x334455,1.15));
  const dl=new THREE.DirectionalLight(0xfff2dd,0.9);dl.position.set(2,1.4,1.6);globe.scene.add(dl);
  const wrap=$('globeLabels');
- CITIES.forEach(c=>{
+ globe.pos=[];
+ const pts=new Float32Array(CITIES.length*3);
+ CITIES.forEach((c,i)=>{
   const phi=(90-c.lat)*Math.PI/180,theta=(c.lon+180)*Math.PI/180;
   const p=new THREE.Vector3(-Math.sin(phi)*Math.cos(theta),Math.cos(phi),Math.sin(phi)*Math.sin(theta));
-  const mk=new THREE.Mesh(new THREE.SphereGeometry(0.022,8,8),new THREE.MeshBasicMaterial({color:0xffb040}));
-  mk.position.copy(p);mk.userData.city=c.id;sph.add(mk);globe.markers.push(mk);
-  const el=document.createElement('button');el.className='glbl';el.textContent=`${c.flag} ${c.name}`;
-  el.onclick=()=>selectCity(c.id);wrap.appendChild(el);
-  globe.labels.push({el,p});
+  globe.pos.push(p);pts.set([p.x,p.y,p.z],i*3);
  });
+ const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.BufferAttribute(pts,3));
+ globe.markerPts=new THREE.Points(mg,new THREE.PointsMaterial({color:0xffb040,size:0.025,sizeAttenuation:true}));
+ sph.add(globe.markerPts);
+ // label pool
+ for(let i=0;i<14;i++){const el=document.createElement('button');el.className='glbl';el.style.display='none';wrap.appendChild(el);}
  // stars backdrop
  const n=300,pos=new Float32Array(n*3);
  for(let i=0;i<n;i++){const v=new THREE.Vector3().randomDirection().multiplyScalar(40);pos.set([v.x,v.y,v.z],i*3);}
@@ -288,8 +294,9 @@ addEventListener('pointerup',e=>{if(!gDrag)return;
  if(gDrag.moved<8&&S.mode==='globe'){
   gMouse.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
   ray.setFromCamera(gMouse,globe.cam);
-  const hits=ray.intersectObjects(globe.markers);
-  if(hits.length)selectCity(hits[0].object.userData.city);}
+  ray.params.Points.threshold=0.035;
+  const hits=ray.intersectObject(globe.markerPts);
+  if(hits.length&&hits[0].index!=null)selectCity(CITIES[hits[0].index].id);}
  gDrag=null;});
 function renderGlobe(t){
  globe.sphere.rotation.y=globe.rot.y;
@@ -298,15 +305,30 @@ function renderGlobe(t){
  globe.cam.aspect=innerWidth/innerHeight;globe.cam.updateProjectionMatrix();
  renderer.render(globe.scene,globe.cam);
  const w=innerWidth,h=innerHeight;
+ const q=new THREE.Quaternion().setFromEuler(globe.sphere.rotation);
  const wp=new THREE.Vector3();
- globe.labels.forEach((L,i)=>{
-  globe.markers[i].getWorldPosition(wp);
-  const front=wp.z>0.05;
+ const cand=[];
+ for(let i=0;i<globe.pos.length;i++){
+  wp.copy(globe.pos[i]).applyQuaternion(q);
+  if(wp.z<0.05)continue;
   const v=wp.clone().project(globe.cam);
-  const vis=front&&v.z<1;
-  L.el.style.display=vis?'block':'none';
-  if(vis){L.el.style.left=((v.x*0.5+0.5)*w)+'px';L.el.style.top=((-v.y*0.5+0.5)*h)+'px';}
- });
+  if(v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1)continue;
+  const sx=(v.x*0.5+0.5)*w,sy=(-v.y*0.5+0.5)*h;
+  const dc=(sx-w/2)*(sx-w/2)+(sy-h/2)*(sy-h/2);
+  cand.push({i,sx,sy,dc});
+ }
+ cand.sort((a,b)=>a.dc-b.dc);
+ const pool=$('globeLabels').children;
+ for(let k=0;k<pool.length;k++){
+  const el=pool[k];
+  if(k<cand.length){
+   const c=CITIES[cand[k].i];
+   el.style.display='block';
+   el.style.left=cand[k].sx+'px';el.style.top=cand[k].sy+'px';
+   const txt=flagWrap(c)+' '+c.name;
+   if(el.textContent!==txt){el.textContent=txt;el.onclick=()=>selectCity(c.id);}
+  }else el.style.display='none';
+ }
 }
 
 // ---------- input ----------
@@ -345,6 +367,14 @@ function moveThr(e){const r=thrEl.getBoundingClientRect();
  S.throttle=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height));}
 $('mapBtn').onclick=()=>{S.mode==='globe'?closeGlobe():openGlobe();};
 $('closeGlobe').onclick=closeGlobe;
+$('globeSearch').addEventListener('input',e=>{
+ const q=e.target.value.trim().toLowerCase();const box=$('globeResults');
+ box.innerHTML='';if(q.length<2)return;
+ const hits=CITIES.filter(c=>c.name.toLowerCase().includes(q)||countryOf(c).toLowerCase().includes(q)).slice(0,10);
+ hits.forEach(c=>{const b=document.createElement('button');b.className='gsr';
+  b.textContent=`${flagWrap(c)} ${c.name}, ${countryOf(c)}`;b.onclick=()=>{e.target.value='';box.innerHTML='';selectCity(c.id);};
+  box.appendChild(b);});
+});
 $('crashBtn').onclick=()=>spawnOnRunway(0);
 $('menuBtn').onclick=()=>{$('menu').classList.remove('hidden');S.prevMode=S.mode;S.mode='menu';};
 $('playBtn').onclick=()=>{$('menu').classList.add('hidden');S.mode=S.prevMode==='globe'?'globe':'flying';if(S.mode==='globe')$('globeWrap').classList.remove('hidden');};
@@ -352,11 +382,18 @@ $('globeFromMenu').onclick=()=>{$('menu').classList.add('hidden');openGlobe();};
 // quality
 $('qualBtn').onclick=()=>{pixIdx=(pixIdx+1)%pixSteps.length;renderer.setPixelRatio(pixSteps[pixIdx]);
  $('qualBtn').textContent='Quality: '+['High','Med','Low','Min'][pixIdx];};
-// menu city grid
-CITIES.forEach(c=>{const b=document.createElement('button');b.className='mc';
- b.innerHTML=`<span>${c.flag}</span>${c.name}<small>${c.landmarkName}</small>`;
- b.onclick=()=>{$('menu').classList.add('hidden');travelTo(c.id,0);};
- $('cityGrid').appendChild(b);});
+// menu city grid with search
+function renderCityGrid(q){
+ const grid=$('cityGrid');grid.innerHTML='';
+ const ql=(q||'').trim().toLowerCase();
+ const list=ql?CITIES.filter(c=>c.name.toLowerCase().includes(ql)||countryOf(c).toLowerCase().includes(ql)):CITIES;
+ list.slice(0,80).forEach(c=>{const b=document.createElement('button');b.className='mc';
+  b.innerHTML=`<span>${flagWrap(c)}</span>${c.name}<small>${countryOf(c)}${c.landmarkName?' · '+c.landmarkName:''}</small>`;
+  b.onclick=()=>{$('menu').classList.add('hidden');travelTo(c.id,0);};
+  grid.appendChild(b);});
+}
+renderCityGrid('');
+$('menuSearch').addEventListener('input',e=>renderCityGrid(e.target.value));
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);});
