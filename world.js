@@ -29,6 +29,8 @@ function WORLD(THREE,mergeGeometries){
    else if(b==='coastcity')h=n*70+n2*20;
    else if(b==='tropicmount')h=n*720+Math.max(0,n2-.4)*420;
    else if(b==='dry')h=n*55+n2*16;
+   else if(b==='snow')h=n*80+n2*22;
+   else if(b==='tropics')h=n*120+n2*30;
    else h=n*380+Math.max(0,n2-.42)*260; // drymount
    h*=Math.min(1,d/5200); // flatten downtown bowl
    if(coastDir){const t=(x*coastDir[0]+z*coastDir[1])/coastDist; // >1 toward water
@@ -53,7 +55,7 @@ function WORLD(THREE,mergeGeometries){
   const pal={temperate:['#6f9a58','#87ac66','#5a8a4c'],desert:['#d9b878','#cfa968','#e2c488'],desertcoast:['#d9b878','#cfa968','#e2c488'],
    desertmount:['#c9a068','#a8845c','#d9b878'],canyon:['#c08055','#a96a42','#d99a6c'],
    coastcity:['#7fa060','#92b070','#6a9054'],tropicmount:['#5a8a4c','#4a7a40','#6f9a58'],
-   dry:['#b89a68','#a88a58','#c8aa78'],drymount:['#a8906a','#98805c','#b8a078']}[city.biome];
+   dry:['#b89a68','#a88a58','#c8aa78'],drymount:['#a8906a','#98805c','#b8a078'],snow:['#dfe6ec','#cfd8e2','#eef2f6'],tropics:['#4f8a44','#5f9a50','#447a3c']}[city.biome];
   const water=city.coast!=null;
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);const h=heightAt(x,z);pos.setY(i,h);
    const n=fbm(noise,x*0.002,z*0.002,2);
@@ -68,7 +70,7 @@ function WORLD(THREE,mergeGeometries){
  // ---------- City blocks ----------
  W.buildCity=function(city,heightAt){
   const rng=mulberry(city.seed*104729+7);const L=[],lights=[];
-  const pal=city.biome.includes('desert')||city.biome==='canyon'||city.biome==='dry'
+  const pal=city.biome==='snow'?['#e8e4da','#d8dce0','#c8d0d8','#b8c0c8']:city.biome.includes('desert')||city.biome==='canyon'||city.biome==='dry'
    ?['#d9c9a3','#c9b890','#e0d0a8','#b8a480']:['#e8e0cc','#d0c8b4','#c0d0d8','#a8b8c0','#d8cfc0'];
   const coastDir=city.coast==null?null:[Math.sin(city.coast*Math.PI/180),-Math.cos(city.coast*Math.PI/180)];
   const dense=city.biome==='coastcity';
