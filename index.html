@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a1c24">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>AEROLINE | World Flight</title><meta name="build" content="r1-first-light">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c"></canvas>
+<div id="rotate"><b>ROTATE YOUR PHONE</b><p>AEROLINE flies in landscape.<br>قلّب جوالك بالعرض عشان تطيّر</p></div>
+<div id="fade"></div>
+
+<div id="loading">
+ <div class="brand">AEROLINE<small>WORLD FLIGHT</small></div>
+ <div class="barWrap"><div id="bar"></div></div>
+ <p id="tip"></p>
+</div>
+
+<div id="loc" class="hidden">
+ <div id="locCity"></div>
+ <div id="locLm"></div>
+ <div id="locWx"></div>
+ <div id="locTime"></div>
+</div>
+
+<div id="hud" class="hidden">
+ <div id="brandMini">AEROLINE</div>
+ <div id="topBar">
+  <button id="mapBtn">🌍 Map</button>
+  <button id="menuBtn">☰ Menu</button>
+ </div>
+ <div id="inst">
+  <div class="gauge"><b id="speed">0</b><span>KM/H</span></div>
+  <div class="gauge"><b id="alt">0</b><span>ALT M</span></div>
+  <div class="gauge"><b id="hdg">000°</b><span>HDG</span></div>
+ </div>
+ <div id="stick"><div id="knob"></div></div>
+ <div id="thr"><div id="thrFill"></div><span>THR</span></div>
+ <div id="msg" class="hidden"></div>
+</div>
+
+<div id="globeWrap" class="hidden">
+ <div id="globeTitle">🌍 PLANET — pick a city<small>اسحب الكرة ودوّرها، واضغط على مدينة تطيرلها</small></div>
+ <div id="globeLabels"></div>
+ <button id="closeGlobe">✈ Back to flying</button>
+</div>
+
+<div id="menu" class="hidden">
+ <div class="brand">AEROLINE<small>WORLD FLIGHT</small></div>
+ <div class="mrow"><button id="playBtn">✈ Fly</button><button id="globeFromMenu">🌍 Planet</button><button id="qualBtn">Quality: High</button></div>
+ <h3>CITIES</h3>
+ <div id="cityGrid"></div>
+ <p class="foot">Real local time & live weather in every city · handcrafted landmarks</p>
+</div>
+
+<div id="crash" class="hidden">
+ <b>💥 CRASHED</b>
+ <button id="crashBtn">Back to runway</button>
+</div>
+
+<script src="data.js"></script>
+<script src="landmarks.js"></script>
+<script src="world.js"></script>
+<script type="module" src="game.js"></script>
+</body></html>
